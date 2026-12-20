@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Doctor Caty</title>
+<meta name="claude:search" content="A gentle pretend-play doctor game for young kids. A white and gray cartoon cat is the doctor in a cosy clinic, and friendly dog patients come in with small problems like a fever, a sneeze, a thorn in a paw or a bumped head. Pick the right tool, tap to help, and the dog goes home happy. Stars for each patient, for iPhone and iPad.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Caty Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ff9fc8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{font-family:'Baloo 2',system-ui,sans-serif;color:#2c3a4f;background:#d8f3ef;display:flex;flex-direction:column}
+.top{flex:none;height:calc(66px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;display:flex;align-items:center;gap:10px}
+.round{width:50px;height:50px;flex:none;border-radius:50%;background:#fff;box-shadow:0 4px 0 #9fd6ce;display:flex;align-items:center;justify-content:center;font-size:24px;text-decoration:none;border:0;cursor:pointer;padding:0}
+.round:active{transform:translateY(3px);box-shadow:0 1px 0 #9fd6ce}
+.top h2{flex:1;text-align:center;font-size:22px;line-height:1.05}
+.pill{flex:none;background:#fff;border-radius:24px;padding:4px 14px;font-weight:800;font-size:20px;box-shadow:0 4px 0 #9fd6ce}
+#stage{flex:1;min-height:0;position:relative}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#tray{flex:none;background:#fff;border-radius:28px 28px 0 0;padding:8px 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 0 #9fd6ce}
+#ask{text-align:center;font-weight:800;font-size:19px;margin-bottom:6px;min-height:26px}
+#tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px;max-width:760px;margin:0 auto}
+.tool{border:0;border-radius:20px;background:#eefaf8;box-shadow:0 4px 0 #b8e3dc;padding:6px 2px 4px;cursor:pointer;font:800 14px 'Baloo 2',sans-serif;color:#2c3a4f;display:flex;flex-direction:column;align-items:center;gap:0;min-height:74px}
+.tool .ic{font-size:32px;line-height:1.15;height:40px;display:flex;align-items:center}
+.tool:active{transform:translateY(3px);box-shadow:0 1px 0 #b8e3dc}
+.tool.hint{animation:glow .8s infinite alternate}
+@keyframes glow{from{background:#eefaf8}to{background:#fff3a0}}
+@media (prefers-reduced-motion:reduce){.tool.hint{animation:none;background:#fff3a0}}
+.tool:focus-visible,.round:focus-visible,.big:focus-visible{outline:4px solid #ff6fae}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;z-index:6;background:#d8f3eff2}
+.ov h1{font-size:clamp(42px,10vw,76px);line-height:1;color:#fff;text-shadow:0 4px 0 #2ec4b6,0 8px 18px rgba(0,0,0,.12)}
+.ov p{font-size:20px;font-weight:600;background:#fff;padding:6px 18px;border-radius:20px;max-width:520px}
+.big{font:800 28px 'Baloo 2',sans-serif;color:#fff;background:#2ec4b6;border:0;border-radius:40px;padding:10px 40px;box-shadow:0 6px 0 #1f978c;cursor:pointer;text-decoration:none}
+.big.alt{background:#ff6fae;box-shadow:0 6px 0 #d94a8a}
+.big:active{transform:translateY(4px)}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.hide{display:none!important}
+</style></head><body>
+<div class="top"><a class="round" href="../" aria-label="Home">🏠</a><h2 id="ttl">Doctor Caty</h2><span class="pill" id="stars">⭐ 0</span></div>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="tray"><div id="ask"></div><div id="tools"></div></div>
+<div id="start" class="ov"><h1>Doctor<br>Caty</h1><p>Caty is the doctor today! Nice dogs come to the clinic. Listen to what they say, pick the right tool, then tap to help them feel better.</p><button class="big" id="go">Open the clinic</button></div>
+<div id="done" class="ov hide"><h1>Clinic closed!</h1><p id="dmsg"></p><div class="row"><button class="big" id="next">Next day</button><a class="big alt" href="../">Home</a></div></div>
+<script>
+{
+const $=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d'),stage=$('stage');
+const TOOLS={thermo:['🌡️','Thermometer'],stetho:['🩺','Listen'],medicine:['🥄','Medicine'],tweezers:['tw','Tweezers'],bandage:['🩹','Bandage'],tissue:['🧻','Tissue'],clean:['💧','Clean'],ice:['🧊','Ice pack'],hug:['🤗','Hug'],treat:['🦴','Treat']};
+const PROBS=[
+ {id:'fever',say:'I feel hot and tired.',steps:[['thermo','Check the temperature'],['medicine','Give some medicine'],['treat','Give a treat']]},
+ {id:'thorn',say:'Ouch! Something is stuck in my paw.',steps:[['tweezers','Pull out the thorn'],['bandage','Put on a bandage']]},
+ {id:'sneeze',say:'Achoo! I keep sneezing.',steps:[['tissue','Wipe the nose'],['medicine','Give some medicine']]},
+ {id:'tummy',say:'My tummy feels funny.',steps:[['stetho','Listen to the tummy'],['medicine','Give some medicine'],['hug','Give a hug']]},
+ {id:'knee',say:'I fell down and scraped my knee.',steps:[['clean','Clean the scrape'],['bandage','Put on a bandage'],['treat','Give a treat']]},
+ {id:'bump',say:'I bumped my head.',steps:[['ice','Hold the ice pack'],['hug','Give a hug']]}];
+const NAMES=['Biscuit','Max','Coco','Peanut','Buddy','Mochi','Rocky','Lulu','Toffee','Bella','Choco','Pepper'];
+const COATS=[['#c98a52','#8a5a32'],['#e8c39a','#b8865a'],['#9a6440','#5e3a22'],['#f4f1ea','#c9b9a6'],['#6e4428','#43281a'],['#d9a876','#7a4a2a'],['#3a3d4a','#22242c'],['#f2c14e','#c48a1c']];
+let save={stars:0,helped:0};try{Object.assign(save,JSON.parse(localStorage.getItem('doctor-save')||'{}'))}catch(e){}
+const store=()=>{try{localStorage.setItem('doctor-save',JSON.stringify(save))}catch(e){}};
+// ---------- sound ----------
+let ac;function au(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
+function tone(f,d,ty='sine',v=.1,f2=f,dl=0){const a=au();if(!a)return;const t0=a.currentTime+dl,o=a.createOscillator(),g=a.createGain();o.type=ty;o.frequency.setValueAtTime(f,t0);o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.02)}
+const sTap=()=>tone(700+Math.random()*200,.07,'sine',.08,900),sStep=()=>[659,880].forEach((f,i)=>tone(f,.12,'sine',.1,f,i*.08)),sNo=()=>tone(260,.18,'triangle',.07,220),
+ sWoof=()=>{tone(380,.08,'sawtooth',.05,260);tone(420,.1,'sawtooth',.05,280,.13)},sYay=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.16,'triangle',.1,f,i*.1)),sDing=()=>tone(1320,.3,'sine',.08,1320);
+// ---------- state ----------
+let day=1,queue=[],pat=null,stepI=0,wrong=0,action=null,happy=0,walk=0,pops=[],t=0,last=0,dayStars=0,helpedToday=0,hintTool=null;
+function newDay(){const n=Math.min(6,3+day);queue=[];const pool=PROBS.slice().sort(()=>Math.random()-.5);for(let i=0;i<n;i++){const p=pool[i%pool.length];const c=COATS[(Math.random()*COATS.length)|0];queue.push({p,name:NAMES[(Math.random()*NAMES.length)|0],coat:c[0],ear:c[1],earT:(Math.random()*3)|0,spot:Math.random()<.4})}
+ dayStars=0;helpedToday=0;$('ttl').textContent='Doctor Caty, day '+day;nextPatient()}
+function nextPatient(){pat=queue.shift()||null;if(!pat){finishDay();return}stepI=0;wrong=0;action=null;happy=0;walk=1;hintTool=null;sWoof();renderTray()}
+function finishDay(){$('dmsg').textContent=`You helped ${helpedToday} dogs today and got ${dayStars} stars!`;sYay();$('done').classList.remove('hide')}
+function renderTray(){const tools=$('tools');tools.innerHTML='';if(!pat){$('ask').textContent='';return}
+ const st=pat.p.steps[stepI];$('ask').textContent=happy>0?`${pat.name} feels better!`:action?`Tap ${pat.name} to ${st[1].toLowerCase()}!`:`What does ${pat.name} need? (${stepI+1} of ${pat.p.steps.length})`;
+ Object.entries(TOOLS).forEach(([k,[ic,n]])=>{const b=document.createElement('button');b.className='tool'+(hintTool===k?' hint':'');b.setAttribute('aria-label',n);
+  b.innerHTML=`<span class="ic">${ic==='tw'?'<svg width="34" height="34" viewBox="0 0 34 34"><path d="M8 4l12 22M26 4L14 26" stroke="#7a8496" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="27" r="4" fill="#7a8496"/></svg>':ic}</span>${n}`;
+  b.onclick=()=>pick(k);tools.appendChild(b)})}
+function pick(k){au();if(!pat||happy>0||walk>0||action)return;const st=pat.p.steps[stepI];
+ if(k===st[0]){sStep();action={tool:k,need:k==='hug'||k==='treat'?1:3,done:0};hintTool=null;renderTray();if(action.need===1){}}
+ else{wrong++;sNo();pops.push({x:.6,y:.3,a:1.2,txt:pick.no[(Math.random()*pick.no.length)|0],col:'#7a8496'});if(wrong>=2)hintTool=st[0];renderTray()}}
+pick.no=['Hmm, not that one!','Try another tool!','That tickles, but no!'];
+// tap on the stage to do the action
+cv.addEventListener('pointerdown',e=>{if(!action||!pat)return;au();const r=cv.getBoundingClientRect(),tx=(e.clientX-r.left)/r.width,ty=(e.clientY-r.top)/r.height;const sp=spot();if(Math.hypot(tx*W-sp.x,ty*H-sp.y)>Math.max(80,D*.22))return;
+ action.done++;sTap();action.flash=1;if(action.done>=action.need){const k=action.tool;action=null;pat.fixed=(pat.fixed||[]).concat(k);stepI++;
+  if(stepI>=pat.p.steps.length){const s=Math.max(1,3-wrong);dayStars+=s;save.stars+=s;save.helped++;helpedToday++;store();$('stars').textContent='⭐ '+save.stars;happy=t;sYay();setTimeout(sWoof,300);
+   pops.push({x:.6,y:.22,a:2,txt:'Thank you, Doctor Caty! '+'⭐'.repeat(s),col:'#ff4f8b'});setTimeout(()=>{walk=-1},1800)}
+  else sDing();renderTray()}});
+// ---------- drawing ----------
+let W,H,D,dpr;function size(){dpr=Math.min(devicePixelRatio||1,2);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);D=Math.min(W,H)}
+addEventListener('resize',size);
+function ell(a,b,rx,ry,r=0){x.beginPath();x.ellipse(a,b,Math.max(rx,.1),Math.max(ry,.1),r,0,7)}
+function dogPos(){const off=walk>0?walk*W*.6:walk<0?-walk*W*.6:0;return{x:W*.62+off,y:H*.64,s:D*.2}}
+function spot(){const d=dogPos(),s=d.s,id=pat.p.id,k=pat.p.steps[stepI]?.[0];
+ if(k==='hug'||k==='treat')return{x:d.x,y:d.y-s*.9};
+ if(id==='fever'||k==='thermo')return{x:d.x,y:d.y-s*.75};if(id==='thorn')return{x:d.x+s*.45,y:d.y+s*.55};if(id==='sneeze')return{x:d.x,y:d.y-s*.72};
+ if(id==='tummy')return k==='medicine'?{x:d.x,y:d.y-s*.7}:{x:d.x,y:d.y+s*.15};if(id==='knee')return{x:d.x-s*.42,y:d.y+s*.5};if(id==='bump')return k==='ice'?{x:d.x+s*.25,y:d.y-s*1.35}:{x:d.x,y:d.y-s*.9};return{x:d.x,y:d.y}}
+function room(){x.fillStyle='#d8f3ef';x.fillRect(0,0,W,H);x.fillStyle='#c4ebe5';for(let i=0;i<W/50+1;i++)x.fillRect(i*50,0,25,H*.7);
+ x.fillStyle='#f7e3c6';x.fillRect(0,H*.7,W,H*.3);x.fillStyle='#ecd2ad';for(let i=0;i<W/60+1;i++)x.fillRect(i*60,H*.7,2,H*.3);
+ // window
+ const wx=W*.08,wy=H*.08,ww=Math.min(W*.24,D*.4),wh=ww*.7;x.fillStyle='#bfe6ff';x.fillRect(wx,wy,ww,wh);x.fillStyle='#fff';x.fillRect(wx+ww/2-2,wy,4,wh);x.fillRect(wx,wy+wh/2-2,ww,4);x.strokeStyle='#fff';x.lineWidth=6;x.strokeRect(wx,wy,ww,wh);
+ x.fillStyle='#fff3a0';x.beginPath();x.arc(wx+ww*.75,wy+wh*.3,ww*.1,0,7);x.fill();
+ // cross sign
+ const sx=W*.86,sy=H*.14,ss=D*.07;x.fillStyle='#fff';x.beginPath();x.arc(sx,sy,ss,0,7);x.fill();x.fillStyle='#ff5b6e';x.fillRect(sx-ss*.18,sy-ss*.6,ss*.36,ss*1.2);x.fillRect(sx-ss*.6,sy-ss*.18,ss*1.2,ss*.36);
+ // exam table
+ const d=dogPos(),tx=W*.62,tw=D*.62;x.fillStyle='#8fd3ff';x.beginPath();x.roundRect(tx-tw/2,H*.64+D*.18,tw,D*.07,12);x.fill();x.fillStyle='#6cb8e6';x.fillRect(tx-tw*.4,H*.64+D*.25,D*.04,H);x.fillRect(tx+tw*.4-D*.04,H*.64+D*.25,D*.04,H);
+ x.fillStyle='#fff';x.beginPath();x.roundRect(tx-tw*.45,H*.64+D*.15,tw*.9,D*.05,10);x.fill()}
+function caty(){const r=D*.13,cx=W*.2,cy=H*.66+Math.sin(t*2)*2;x.save();x.translate(cx,cy);x.lineJoin='round';
+ // white coat body
+ x.fillStyle='#fff';x.strokeStyle='#5c6473';x.lineWidth=r*.06;x.beginPath();x.moveTo(-r*.8,r*1.2);x.lineTo(-r*.7,r*.1);x.quadraticCurveTo(0,-r*.2,r*.7,r*.1);x.lineTo(r*.8,r*1.2);x.closePath();x.fill();x.stroke();
+ x.strokeStyle='#c9ced8';x.beginPath();x.moveTo(0,r*.05);x.lineTo(0,r*1.2);x.stroke();x.fillStyle='#8fd3ff';x.fillRect(r*.25,r*.45,r*.3,r*.06);
+ // stethoscope
+ x.strokeStyle='#5f6b80';x.lineWidth=r*.07;x.beginPath();x.moveTo(-r*.3,r*.05);x.quadraticCurveTo(-r*.25,r*.75,r*.05,r*.7);x.stroke();x.fillStyle='#c9ced8';x.beginPath();x.arc(r*.08,r*.72,r*.1,0,7);x.fill();
+ // head
+ x.fillStyle='#fff';x.strokeStyle='#5c6473';x.lineWidth=r*.07;x.beginPath();x.moveTo(-r*.75,-r*.35);x.lineTo(-r*.6,-r*1.25);x.lineTo(-r*.15,-r*.75);x.lineTo(r*.15,-r*.75);x.lineTo(r*.6,-r*1.25);x.lineTo(r*.75,-r*.35);x.closePath();x.fill();x.stroke();
+ ell(0,-r*.35,r*.78,r*.62);x.fill();x.stroke();x.fillStyle='#a3abb8';x.beginPath();x.moveTo(-r*.6,-r*1.25);x.lineTo(-r*.7,-r*.6);x.lineTo(-r*.2,-r*.78);x.closePath();x.fill();ell(r*.35,-r*.65,r*.32,r*.2,.3);x.fill();
+ // head mirror
+ x.fillStyle='#e8eef5';x.strokeStyle='#9aa3b2';x.lineWidth=r*.04;x.beginPath();x.arc(-r*.25,-r*.82,r*.16,0,7);x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(-r*.29,-r*.86,r*.05,0,7);x.fill();
+ x.fillStyle='#24324a';const bl=(t%3.3)<.12;[-1,1].forEach(s=>{if(bl)x.fillRect(s*r*.3-r*.1,-r*.42,r*.2,r*.04);else{ell(s*r*.3,-r*.4,r*.1,r*.14);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(s*r*.3+r*.03,-r*.45,r*.035,0,7);x.fill();x.fillStyle='#24324a'}});
+ x.fillStyle='#ff7aa8';x.beginPath();x.moveTo(-r*.07,-r*.24);x.lineTo(r*.07,-r*.24);x.lineTo(0,-r*.16);x.fill();
+ x.strokeStyle='#24324a';x.lineWidth=r*.045;x.beginPath();x.arc(-r*.07,-r*.14,r*.07,0,Math.PI);x.arc(r*.07,-r*.14,r*.07,0,Math.PI);x.stroke();
+ x.fillStyle='#ffc2d4';[-1,1].forEach(s=>{ell(s*r*.52,-r*.2,r*.12,r*.07);x.fill()});x.restore()}
+function dog(){if(!pat)return;const{ x:cx,y:cy,s}=dogPos(),p=pat,id=p.p.id,fx=p.fixed||[],ok=happy>0;x.save();x.translate(cx,cy);x.lineJoin='round';x.lineCap='round';x.strokeStyle='#4a3a30';x.lineWidth=Math.max(2,s*.045);
+ const hop=ok?Math.abs(Math.sin(t*8))*s*.12:walk!==0?Math.abs(Math.sin(t*12))*s*.06:0;x.translate(0,-hop);
+ // tail
+ const wag=ok?Math.sin(t*20)*.6:Math.sin(t*4)*.2;x.save();x.translate(s*.5,s*.3);x.rotate(-1+wag);x.fillStyle=p.coat;ell(0,-s*.25,s*.1,s*.3);x.fill();x.stroke();x.restore();
+ // body sitting
+ x.fillStyle=p.coat;ell(0,s*.3,s*.55,s*.5);x.fill();x.stroke();if(p.spot){x.fillStyle=p.ear;ell(s*.2,s*.2,s*.18,s*.14);x.fill()}
+ x.fillStyle='#fff3e4';ell(0,s*.38,s*.28,s*.33);x.fill();
+ // paws and legs
+ x.fillStyle=p.coat;[-1,1].forEach(d=>{ell(d*s*.25,s*.72,s*.16,s*.12);x.fill();x.stroke()});
+ // head
+ x.fillStyle=p.coat;x.beginPath();x.arc(0,-s*.45,s*.48,0,7);x.fill();x.stroke();
+ // ears
+ x.fillStyle=p.ear;[-1,1].forEach(d=>{x.save();x.translate(d*s*.38,-s*.75);if(p.earT===0){x.rotate(d*.3);ell(0,s*.22,s*.15,s*.3);x.fill();x.stroke()}else if(p.earT===1){x.beginPath();x.moveTo(-s*.12,s*.1);x.lineTo(d*s*.08,-s*.25);x.lineTo(s*.14,s*.12);x.closePath();x.fill();x.stroke()}else{x.rotate(d*.9);ell(0,s*.12,s*.13,s*.22);x.fill();x.stroke()}x.restore()});
+ // muzzle
+ x.fillStyle='#fff3e4';ell(0,-s*.3,s*.24,s*.17);x.fill();x.fillStyle='#2f2a28';ell(0,-s*.38,s*.08,s*.06);x.fill();
+ // eyes
+ const sad=!ok&&!(id==='fever'&&false);x.fillStyle='#24242c';[-1,1].forEach(d=>{if(ok){x.strokeStyle='#24242c';x.lineWidth=s*.04;x.beginPath();x.arc(d*s*.18,-s*.55,s*.07,Math.PI*1.1,Math.PI*1.9);x.stroke()}else{x.beginPath();x.arc(d*s*.18,-s*.56,s*.055,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(d*s*.18+s*.02,-s*.58,s*.02,0,7);x.fill();x.fillStyle='#24242c';
+   if(sad){x.strokeStyle='#4a3a30';x.lineWidth=s*.03;x.beginPath();x.moveTo(d*s*.1,-s*.66);x.lineTo(d*s*.26,-s*.7);x.stroke()}}});
+ // mouth
+ x.strokeStyle='#2f2a28';x.lineWidth=s*.03;x.beginPath();if(ok){x.arc(0,-s*.27,s*.09,.2,Math.PI-.2);x.stroke();x.fillStyle='#ff7aa8';ell(0,-s*.17,s*.05,s*.07);x.fill()}else{x.arc(0,-s*.16,s*.07,Math.PI+.4,-.4);x.stroke()}
+ // problem looks (gentle)
+ const has=k=>fx.includes(k);
+ if(!ok){if(id==='fever'){x.fillStyle='#ff8a8a70';[-1,1].forEach(d=>{ell(d*s*.3,-s*.35,s*.1,s*.06);x.fill()});if(!has('thermo')&&Math.sin(t*3)>0){x.fillStyle='#ff8a8a';x.font=`800 ${s*.22}px 'Baloo 2'`;x.fillText('hot',s*.5,-s*.85)}}
+  if(id==='sneeze'&&!has('tissue')&&(t%2.5)<.5){x.fillStyle='#5c6473';x.font=`800 ${s*.26}px 'Baloo 2'`;x.textAlign='center';x.fillText('Achoo!',-s*.15,-s*1.05)}
+  if(id==='bump'&&!has('ice')){x.fillStyle='#b8a6ff';ell(s*.25,-s*.88,s*.11,s*.08);x.fill()}
+  if(id==='tummy'&&!has('medicine')){x.strokeStyle='#5c6473';x.lineWidth=s*.03;for(let i=0;i<3;i++){x.beginPath();x.arc(s*(-.1+i*.1),s*.15,s*.04,0,Math.PI*1.5);x.stroke()}}}
+ if(id==='thorn'&&!has('tweezers')){x.fillStyle='#5f8a3a';x.beginPath();x.moveTo(s*.32,s*.66);x.lineTo(s*.52,s*.5);x.lineTo(s*.36,s*.72);x.fill()}
+ if(id==='thorn'&&has('bandage')||id==='knee'&&has('bandage')){const bx=id==='thorn'?s*.25:-s*.32,by=id==='thorn'?s*.72:s*.45;x.save();x.translate(bx,by);x.rotate(-.4);x.fillStyle='#ffd1a8';x.strokeStyle='#d9a06a';x.lineWidth=2;x.beginPath();x.roundRect(-s*.16,-s*.06,s*.32,s*.12,s*.05);x.fill();x.stroke();x.fillStyle='#f2b98a';x.fillRect(-s*.05,-s*.04,s*.1,s*.08);x.restore()}
+ if(id==='knee'&&!has('bandage')){x.fillStyle=has('clean')?'#ffb3a8':'#e9907f';ell(-s*.32,s*.45,s*.08,s*.05);x.fill()}
+ x.restore();
+ // name tag
+ x.fillStyle='#fff';x.font=`800 ${Math.max(16,D*.045)}px 'Baloo 2'`;x.textAlign='center';const nw=x.measureText(pat.name).width+20;x.beginPath();x.roundRect(cx-nw/2,cy+s*.95,nw,Math.max(26,D*.065),12);x.fill();x.fillStyle='#2c3a4f';x.fillText(pat.name,cx,cy+s*.95+Math.max(19,D*.048))}
+function bubble(){if(!pat||walk!==0)return;const d=dogPos(),txt=happy>0?'Thank you!':pat.p.say;x.font=`800 ${Math.max(17,D*.048)}px 'Baloo 2'`;const tw=Math.min(W*.6,x.measureText(txt).width+30),bx=Math.min(W-tw/2-10,d.x),by=d.y-d.s*1.6;
+ x.fillStyle='#fff';x.beginPath();x.roundRect(bx-tw/2,by-D*.06,tw,D*.1,20);x.fill();x.beginPath();x.moveTo(bx-10,by+D*.04);x.lineTo(bx+12,by+D*.04);x.lineTo(bx,by+D*.08);x.fill();
+ x.fillStyle='#2c3a4f';x.textAlign='center';x.textBaseline='middle';wrapText(txt,bx,by-D*.01,tw-20,Math.max(17,D*.048));x.textBaseline='alphabetic'}
+function wrapText(s,cx,cy,mw,lh){const words=s.split(' ');let line='',lines=[];for(const w of words){const tst=line?line+' '+w:w;if(x.measureText(tst).width>mw&&line){lines.push(line);line=w}else line=tst}lines.push(line);lines.forEach((l,i)=>x.fillText(l,cx,cy+(i-(lines.length-1)/2)*lh))}
+function actionHint(){if(!action||!pat)return;const sp=spot(),k=action.tool,pulse=1+Math.sin(t*6)*.1,rr=Math.max(34,D*.1)*pulse;
+ x.strokeStyle='#ff6fae';x.lineWidth=5;x.setLineDash([10,8]);x.beginPath();x.arc(sp.x,sp.y,rr,0,7);x.stroke();x.setLineDash([]);
+ // progress dots
+ for(let i=0;i<action.need;i++){x.fillStyle=i<action.done?'#ff6fae':'#ffffff';x.beginPath();x.arc(sp.x+(i-(action.need-1)/2)*22,sp.y+rr+16,7,0,7);x.fill()}
+ const ic=TOOLS[k][0];x.font=`${Math.max(34,D*.1)}px sans-serif`;x.textAlign='center';x.textBaseline='middle';if(ic!=='tw')x.fillText(ic,sp.x+rr*.9,sp.y-rr*.9+(action.flash?-6:0));
+ else{x.strokeStyle='#7a8496';x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(sp.x+rr*.6,sp.y-rr*1.4);x.lineTo(sp.x+rr*1.0,sp.y-rr*.6);x.moveTo(sp.x+rr*1.4,sp.y-rr*1.4);x.lineTo(sp.x+rr*1.0,sp.y-rr*.6);x.stroke()}
+ x.textBaseline='alphabetic';if(action.flash)action.flash=Math.max(0,action.flash-.1)}
+function loop(ts){requestAnimationFrame(loop);const dt=Math.min((ts-last)/1000||0,.05);last=ts;t+=dt;try{frame(dt)}catch(e){console.error(e)}}
+function frame(dt){if(stage.clientWidth!==W||stage.clientHeight!==H)size();
+ if(walk>0){walk=Math.max(0,walk-dt*1.4);if(walk===0)renderTray()}else if(walk<0){walk-=dt*1.4;if(walk<-1){walk=0;nextPatient()}}
+ room();caty();dog();bubble();actionHint();
+ if(happy>0&&Math.random()<.2){const d=dogPos();pops.push({x:(d.x+(Math.random()-.5)*d.s)/W,y:(d.y-d.s*1.2)/H,a:1,heart:1})}
+ pops=pops.filter(p=>{p.y-=dt*.06;p.a-=dt*.8;x.globalAlpha=Math.max(0,Math.min(1,p.a));const px=p.x*W,py=p.y*H;
+  if(p.heart){const s=D*.035;x.fillStyle='#ff6f9f';x.beginPath();x.moveTo(px,py+s*.35);x.bezierCurveTo(px-s*1.1,py-s*.35,px-s*.45,py-s*1.05,px,py-s*.45);x.bezierCurveTo(px+s*.45,py-s*1.05,px+s*1.1,py-s*.35,px,py+s*.35);x.fill()}
+  else{x.font=`800 ${Math.max(20,D*.055)}px 'Baloo 2'`;x.textAlign='center';x.lineWidth=6;x.strokeStyle='#fff';x.strokeText(p.txt,px,py);x.fillStyle=p.col;x.fillText(p.txt,px,py)}x.globalAlpha=1;return p.a>0})}
+$('go').onclick=()=>{au();$('start').classList.add('hide');newDay()};
+$('next').onclick=()=>{au();day++;$('done').classList.add('hide');newDay()};
+$('stars').textContent='⭐ '+save.stars;size();requestAnimationFrame(loop);
+window.__doc={get pat(){return pat},get stepI(){return stepI},get action(){return action},pick,spot,get walk(){return walk},get happy(){return happy}};
+}
+</script></body></html>
