@@ -12,6 +12,7 @@ Play here: https://ajthereal.github.io/caty-special-game/
 - **Crochet Colours** (`stitch/`): colour by number where each picture is made of little crochet stitches. Pick a numbered yarn ball, then tap or drag over the matching numbers. Eight pictures, from Caty to a cupcake; stars and progress are saved on your device.
 - **Caty's Candy Shop** (`candy/`): customers show the candy they want; pick a shape, a colour and a topping, wrap it and give it for stars and coins. Coins unlock new shapes, colours and toppings (saved on your device). Free make lets you invent any candy.
 - **Caty's Sky Flight** (`plane/`): fly Caty's propeller plane from the pilot's seat. Drag or tilt to steer through hoops: tosca and pink hoops are 1 point, yellow hoops are 3, with a bonus for streaks. Fish balloons +1, stars +3, stormy clouds take away 2. Free fly mode too.
+- **Present Sleigh** (`sleigh/`): Caty drives Santa's sleigh over a snowy town. Drag up and down to fly, tap (or press 🎁) to drop a present down each chimney; the house lights up and the family waves. Give every house a present, then the next street.
 
 ## Adding a game
 
