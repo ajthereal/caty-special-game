@@ -9,6 +9,7 @@ Play here: https://ajthereal.github.io/caty-special-game/
 - **Fish Catch** (`fish/`): tap to jump and catch fish flying across the sky. Gold fish are worth 3 points. Your best score is saved on your device.
 - **Samurai Caty** (`samurai/`): five naughty dogs come one by one. Tap (or press Space) to swing Caty's toy sword. Each bonked dog turns into a friend and lines up behind Caty. Make all five friends to win.
 - **Mouse Chase** (`mouse/`): Caty and a bunch of kitties run through the house after a cheeky mouse. Swipe left or right to change lanes, swipe up to jump over toys, swipe down to duck under tables and lamps. Collect fish; get close to the mouse for a bonus.
+- **Crochet Colours** (`stitch/`): colour by number where each picture is made of little crochet stitches. Pick a numbered yarn ball, then tap or drag over the matching numbers. Eight pictures, from Caty to a cupcake; stars and progress are saved on your device.
 
 ## Adding a game
 
