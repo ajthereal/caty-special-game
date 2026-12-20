@@ -17,6 +17,7 @@ Play here: https://ajthereal.github.io/caty-special-game/
 - **Cat Chess** (`chess/`): real chess (check, checkmate, castling, en passant, promotion) with cat-shaped pieces on a board with cat ears. Two players on one device, or play an easy computer.
 - **Caty Paraglide** (`paraglide/`): glide through cat hoops (pink, blue, yellow, with cat ears); plain hoops give nothing. Yellow cat hoops bring a new cat to glide along, and each cat adds a point per hoop.
 - **Doctor Caty** (`doctor/`): Caty is the doctor and nice dogs come in with small problems (fever, sneeze, thorn, tummy, scraped knee, bump). Pick the right tool, then tap the dog to help. Stars for each happy dog.
+- **Caty's Submarine** (`submarine/`): a calm sea explorer with no score. Drag to steer, turn on the lights in the dark deep sea, ping the sonar, and fill the Sea friends book (turtle, whale, jellyfish, octopus, sunken ship, treasure and more).
 
 ## Adding a game
 
