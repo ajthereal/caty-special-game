@@ -19,7 +19,7 @@ body{font-family:'Baloo 2',system-ui,sans-serif;color:#24324a}
 canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .round{position:fixed;top:max(10px,env(safe-area-inset-top));width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 4px 0 #9fcde6;display:flex;align-items:center;justify-content:center;font-size:24px;text-decoration:none;border:0;cursor:pointer;z-index:5;padding:0}
 .round:active{transform:translateY(3px);box-shadow:0 1px 0 #9fcde6}
-#home{left:14px}#mute{left:76px}
+#home{left:14px}#mute{left:76px}#roll{left:138px}
 #hud{position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;pointer-events:none;font-weight:800;font-size:24px;background:#fffd;padding:2px 14px;border-radius:22px;box-shadow:0 3px 0 #9fcde6;text-align:right;line-height:1.2}
 #hud small{display:block;font-size:15px;font-weight:600;color:#5c6473}
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;z-index:4;background:#ffffff40}
@@ -37,8 +37,9 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <canvas id="c"></canvas>
 <a class="round" id="home" href="../" aria-label="Home">🏠</a>
 <button class="round" id="mute" aria-label="Sound on or off">🔊</button>
+<button class="round" id="roll" aria-label="Barrel roll">🌀</button>
 <div id="hud"><span id="sc">⭐ 0</span><small id="bs">Best 0</small></div>
-<div id="start" class="ov"><h1>Caty's<br>Sky Flight</h1><p>Fly Caty's plane through the hoops! Tosca and pink hoops are 1 point, yellow hoops are 3. Stay out of stormy clouds. Drag your finger to steer, or tilt your phone.</p>
+<div id="start" class="ov"><h1>Caty's<br>Sky Flight</h1><p>Fly Caty's plane through the hoops! Tosca and pink hoops are 1 point, yellow hoops are 3. Stay out of stormy clouds. Drag your finger to steer, or tilt your phone. Double tap, swipe fast sideways or press 🌀 for a barrel roll!</p>
  <div class="col"><button class="big" id="go">Fly!</button><button class="big alt" id="free">Free fly</button><button class="big sm" id="tilt">Tilt to steer: off</button><span id="note"></span></div></div>
 <script>
 {
@@ -60,10 +61,11 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';tr
 $('mute').textContent=muted?'🔇':'🔊';
 // ---------- input ----------
 let inX=0,inY=0,dragging=false,dx0=0,dy0=0,tiltOn=false,tb=null,tilt={x:0,y:0},keys={};
-cv.addEventListener('pointerdown',e=>{e.preventDefault();au();if(secretTap(e.clientX,e.clientY))return;dragging=true;dx0=e.clientX;dy0=e.clientY});
-addEventListener('pointermove',e=>{if(!dragging)return;const r=Math.min(W,H)*.22;inX=Math.max(-1,Math.min(1,(e.clientX-dx0)/r));inY=Math.max(-1,Math.min(1,(e.clientY-dy0)/r))});
+let lastTap=-9,downT=0,swiped=false;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();au();if(secretTap(e.clientX,e.clientY))return;if(t-lastTap<.3)barrel(e.clientX<W/2?-1:1);lastTap=t;downT=t;swiped=false;dragging=true;dx0=e.clientX;dy0=e.clientY});
+addEventListener('pointermove',e=>{if(!dragging)return;if(!swiped&&t-downT<.25&&Math.abs(e.clientX-dx0)>Math.min(W,H)*.35){swiped=true;barrel(e.clientX>dx0?1:-1)}const r=Math.min(W,H)*.22;inX=Math.max(-1,Math.min(1,(e.clientX-dx0)/r));inY=Math.max(-1,Math.min(1,(e.clientY-dy0)/r))});
 const end=()=>{dragging=false;inX=0;inY=0};addEventListener('pointerup',end);addEventListener('pointercancel',end);
-addEventListener('keydown',e=>{keys[e.code]=1;if(/Arrow/.test(e.code))e.preventDefault()});addEventListener('keyup',e=>{keys[e.code]=0});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyR'||e.code==='Space'){e.preventDefault();barrel(1)}if(/Arrow/.test(e.code))e.preventDefault()});addEventListener('keyup',e=>{keys[e.code]=0});
 function onTilt(e){if(e.gamma==null)return;const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;let a,b;
  if(ang===90){a=e.beta;b=-e.gamma}else if(ang===-90||ang===270){a=-e.beta;b=e.gamma}else{a=e.gamma;b=e.beta}
  if(!tb)tb={a,b};tilt.x=Math.max(-1,Math.min(1,(a-tb.a)/22));tilt.y=Math.max(-1,Math.min(1,(b-tb.b)/18))}
@@ -141,12 +143,17 @@ function cockpit(){const dh=Math.max(H*.2,120),dy=H-dh,m=Math.min(W,H);
  x.fillStyle='#1f1a35';x.beginPath();x.roundRect(W*.5-gr*1.3,gy-gr*.7,gr*2.6,gr*1.4,10);x.fill();x.fillStyle='#8fdc5a';x.font=`800 ${Math.max(13,gr*.45)}px 'Baloo 2'`;x.textAlign='center';x.textBaseline='middle';
  x.fillText(free?'Free fly':streak>1?'Streak x'+streak:'Hoops!',W*.5,gy);x.textBaseline='alphabetic';
  // yoke with Caty's paws, turning with the roll
- x.save();x.translate(W*.5,H-dh*.1);x.rotate(cam.roll*1.6);const yw=Math.min(W*.34,m*.42);
+ x.save();x.translate(W*.5,H-dh*.1);x.rotate(cam.roll*1.6+(brl?Math.sin(brl.p*Math.PI)*brl.d*.9:0));const yw=Math.min(W*.34,m*.42);
  x.strokeStyle='#2f2650';x.lineWidth=Math.max(10,yw*.09);x.lineCap='round';x.beginPath();x.moveTo(-yw*.5,-yw*.12);x.lineTo(-yw*.5,-yw*.32);x.moveTo(yw*.5,-yw*.12);x.lineTo(yw*.5,-yw*.32);x.moveTo(-yw*.5,-yw*.12);x.lineTo(yw*.5,-yw*.12);x.stroke();
  x.fillStyle='#ff5b6e';x.beginPath();x.arc(0,-yw*.12,yw*.08,0,7);x.fill();
  [-1,1].forEach(sd=>{const px=sd*yw*.5,py=-yw*.3;x.fillStyle='#fff';x.strokeStyle='#5c6473';x.lineWidth=3;x.beginPath();x.ellipse(px,py,yw*.11,yw*.09,0,0,7);x.fill();x.stroke();
   x.fillStyle=sd<0?'#a3abb8':'#ffb3c8';[-.5,0,.5].forEach(k=>{x.beginPath();x.arc(px+k*yw*.06,py-yw*.06,yw*.022,0,7);x.fill()})});
  x.restore()}
+// ---------- barrel roll ----------
+let brl=null;
+function barrel(d){if(brl)return;au();brl={p:0,d};tone(300,.6,'triangle',.07,900);tone(1200,.5,'sine',.03,400,.1)}
+$('roll').onclick=()=>barrel(1);
+const brlAng=()=>{if(!brl)return 0;const p=brl.p,e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;return brl.d*e*Math.PI*2};
 // ---------- secret: Wizard Caty ----------
 function sunPos(){const sx=W*.75-cam.x*.05,sy=HOR-H*.25,c=Math.cos(cam.roll),sn=Math.sin(cam.roll),dx=sx-W/2,dy=sy-HOR;return{x:W/2+dx*c-dy*sn,y:HOR+dx*sn+dy*c,r:Math.min(W,H)*.07}}
 function startWiz(){if(wiz||!play)return;const dir=Math.random()<.5?1:-1;wiz={p:0,dir,caught:false};tone(880,.2,'sine',.08,1760);tone(1320,.3,'sine',.06,2640,.15)}
@@ -193,7 +200,7 @@ function frame(dt){
  // pass checks
  for(const o of objs){if(o.hit||o.z>6||o.z<-20)continue;o.hit=true;const ddx=o.x-cam.x,ddy=o.y-cam.y,d=Math.hypot(ddx,ddy);
   if(!play)continue;
-  if(o.k==='hoop'){if(d<o.r*.95){o.done=true;streak=(t-lastHoop<4)?streak+1:1;lastHoop=t;if(streak===10)startWiz();const pts=o.pts+(streak>=3?1:0);score+=pts;ding(streak-1);if(o.gold)sparkle();pops.push({txt:(streak>=3?'Streak x'+streak+'! ':o.gold?'Gold hoop! ':'Great! ')+'+'+pts,a:1.5,y:0})}else{streak=0}}
+  if(o.k==='hoop'){if(d<o.r*.95){o.done=true;streak=(t-lastHoop<4)?streak+1:1;lastHoop=t;if(streak===10)startWiz();const pts=o.pts+(streak>=3?1:0)+(brl?1:0);score+=pts;ding(streak-1);if(o.gold)sparkle();pops.push({txt:(brl?'Roll bonus! ':streak>=3?'Streak x'+streak+'! ':o.gold?'Gold hoop! ':'Great! ')+'+'+pts,a:1.5,y:0})}else{streak=0}}
   else if(o.k==='storm'&&d<9*o.s){const lost=Math.min(2,score);score-=lost;cam.wob=1.3;rain=1.6;rumble();pops.push({txt:lost?'Stormy! -'+lost:'Stormy!',a:1.4,y:0,col:'#525a6b'})}
   else if(o.k==='fish'&&d<6){score+=1;yum();pops.push({txt:'Yum! +1',a:1.2,y:0})}
   else if(o.k==='star'&&d<6){score+=3;sparkle();pops.push({txt:'Star! +3',a:1.2,y:0})}
@@ -203,7 +210,8 @@ function frame(dt){
  objs=objs.filter(o=>o.z>-30);
  spawn-=mv;if(spawn<=0){spawn=70;addScenery(FAR);if(play&&!free){if(Math.floor(dist/70)%4===0)addHoop(FAR);else if(Math.random()<.55)addExtra(FAR)}}
  // draw world, banked
- x.save();x.translate(W/2,HOR);x.rotate(cam.roll);x.translate(-W/2,-HOR);sky();
+ if(brl){brl.p+=dt/.8;if(brl.p>=1){brl=null;pops.push({txt:'Barrel roll!',a:1,y:0,col:'#2f8fd6'})}}
+ x.save();x.translate(W/2,HOR);x.rotate(cam.roll+brlAng());x.translate(-W/2,-HOR);sky();
  objs.slice().sort((a,b)=>b.z-a.z).forEach(drawObj);x.restore();
  if(rain>0){rain-=dt;if(Math.random()<.6)drops.push({x:Math.random()*W,y:Math.random()*H*.7,l:0})}
  drops=drops.filter(d=>{d.l+=dt;d.y+=dt*30;x.strokeStyle=`rgba(200,225,255,${.8-d.l*.5})`;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(d.x,d.y);x.lineTo(d.x-2,d.y+12);x.stroke();return d.l<1.4});
