@@ -3,6 +3,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Caty's Candy Shop</title>
 <meta name="claude:search" content="A candy-making game for young kids. A white and gray cartoon cat in a chef hat runs a candy shop: animal customers show the candy they want, and you pick a shape, a colour and sprinkles or stripes, wrap it and hand it over for stars and coins. Coins unlock new shapes and colours, and a free make mode lets you invent any candy. Bright candy colours, for iPad and iPhone.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Caty Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ff9fc8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
@@ -72,6 +80,7 @@ function shapePath(id,cx,cy,s){const p=new Path2D();
  else if(id==='heart'){p.moveTo(cx,cy+s*.48);p.bezierCurveTo(cx-s*.75,cy,cx-s*.55,cy-s*.6,cx,cy-s*.25);p.bezierCurveTo(cx+s*.55,cy-s*.6,cx+s*.75,cy,cx,cy+s*.48);p.closePath()}
  else if(id==='bear'){const e=(a,b,rx,ry)=>{p.moveTo(cx+a*s+rx*s,cy+b*s);p.ellipse(cx+a*s,cy+b*s,rx*s,ry*s,0,0,7)};e(0,.18,.3,.34);e(0,-.28,.25,.22);e(-.2,-.46,.09,.09);e(.2,-.46,.09,.09);e(-.3,.05,.1,.14);e(.3,.05,.1,.14);e(-.18,.48,.12,.1);e(.18,.48,.12,.1)}
  return p}
+const SCR=document.createElement('canvas');
 function canePath(cx,cy,s){const p=new Path2D();p.moveTo(cx+s*.12,cy+s*.55);p.lineTo(cx+s*.12,cy-s*.15);p.arc(cx-s*.08,cy-s*.15,s*.2,0,Math.PI,true);p.lineTo(cx-s*.28,cy-s*.02);return p}
 function topping(c,t,cx,cy,s,col){seed=7;
  if(t==='sprinkles'){const cs=['#fff','#ff4f5e','#4fb6ff','#ffd23f','#5fd068','#a66bff'];for(let i=0;i<34;i++){const a=rnd()*7,r=rnd()*s*.6;c.save();c.translate(cx+Math.cos(a)*r,cy+Math.sin(a)*r);c.rotate(rnd()*3);c.fillStyle=cs[i%6]===col?'#fff':cs[i%6];c.fillRect(-s*.04,-s*.012,s*.08,s*.024);c.restore()}}
@@ -85,7 +94,7 @@ function drawCandy(c,cd,cx,cy,s,wrap=0){if(!cd.shape){c.strokeStyle='#e9b7cf';c.
  if(cd.shape==='round'){c.fillStyle=cd.color?shade(cd.color,.35):'#fff';c.strokeStyle=out;c.lineWidth=s*.03;[-1,1].forEach(sd=>{c.beginPath();c.moveTo(cx+sd*s*.42,cy);c.lineTo(cx+sd*s*.78,cy-s*.22);c.lineTo(cx+sd*s*.78,cy+s*.22);c.closePath();c.fill();c.stroke()})}
  if(cd.shape==='cane'){const p=canePath(cx,cy,s);c.strokeStyle=out;c.lineWidth=s*.26;c.stroke(p);c.strokeStyle=fillFor(c,col,cx,cy,s);c.lineWidth=s*.2;c.stroke(p);
   if(cd.top==='stripes'||cd.top==='none'||!cd.top){if(cd.top==='stripes'){c.strokeStyle='#fff';c.setLineDash([s*.09,s*.11]);c.stroke(p);c.setLineDash([])}}
-  else{const off=document.createElement('canvas');off.width=off.height=Math.ceil(s*2.4);const o=off.getContext('2d'),oc=off.width/2;const p2=canePath(oc,oc,s);topping(o,cd.top,oc,oc,s,col);o.globalCompositeOperation='destination-in';o.lineWidth=s*.2;o.lineCap='round';o.stroke(p2);c.drawImage(off,cx-oc,cy-oc)}
+  else{const off=SCR,sz=Math.ceil(s*2.4);if(off.width!==sz){off.width=off.height=sz}const o=off.getContext('2d');if(!o)return;o.setTransform(1,0,0,1,0,0);o.globalCompositeOperation='source-over';o.clearRect(0,0,sz,sz);const oc=sz/2;const p2=canePath(oc,oc,s);topping(o,cd.top,oc,oc,s,col);o.globalCompositeOperation='destination-in';o.lineWidth=s*.2;o.lineCap='round';o.stroke(p2);c.drawImage(off,cx-oc,cy-oc)}
   c.strokeStyle='#ffffff90';c.lineWidth=s*.05;c.beginPath();c.moveTo(cx+s*.07,cy+s*.45);c.lineTo(cx+s*.07,cy-s*.1);c.stroke()}
  else{const p=shapePath(cd.shape,cx,ly,ss);c.fillStyle=fillFor(c,col,cx,ly,ss);c.fill(p);
   c.save();c.clip(p);if(cd.shape==='lolly'&&cd.color&&(!cd.top||cd.top==='none')){c.strokeStyle='#ffffff80';c.lineWidth=ss*.07;c.beginPath();for(let a=0;a<14;a+=.2){const r=a*ss*.034;c.lineTo(cx+Math.cos(a)*r,ly+Math.sin(a)*r)}c.stroke()}
@@ -144,7 +153,7 @@ $('goShop').onclick=()=>start('shop');$('goFree').onclick=()=>start('free');
 $('home').addEventListener('click',e=>{if($('start').classList.contains('hide')){e.preventDefault();$('start').classList.remove('hide')}});
 setCoins();
 
-function optCanvas(kind,o){const cvs=document.createElement('canvas');cvs.width=cvs.height=160;const c=cvs.getContext('2d');
+function optCanvas(kind,o){const cvs=document.createElement('canvas');cvs.width=cvs.height=120;const c=cvs.getContext('2d');if(!c)return cvs;c.scale(.75,.75);
  const cd=kind==='shape'?{shape:o.id,color:cand.color||'#ffb3d6',top:null}:kind==='color'?{shape:cand.shape,color:o.id,top:null}:{shape:cand.shape,color:cand.color,top:o.id};
  if(kind==='color'&&!cand.shape)cd.shape='round';
  drawCandy(c,cd,80,cd.shape==='lolly'?72:80,104);return cvs}
@@ -157,7 +166,7 @@ function renderPanel(){const tabs=$('tabs'),opts=$('opts');
   opts.appendChild(b);return}
  if(step===3){const b=document.createElement('button');b.className='big';b.textContent='Wrap it!';b.onclick=()=>{if(!cand.color)cand.color='#fff4ea';wrapT=0;sWrap();renderPanel()};opts.appendChild(b);return}
  const kind=['shape','color','top'][step],list=[SHAPES,COLORS,TOPS][step];
- list.forEach(o=>{const b=document.createElement('button');b.className='opt'+(cand[kind]===o.id?' on':'');b.setAttribute('aria-label',o.n);b.appendChild(optCanvas(kind,o));
+ list.forEach(o=>{const b=document.createElement('button');b.className='opt'+(cand[kind]===o.id?' on':'');b.setAttribute('aria-label',o.n);try{b.appendChild(optCanvas(kind,o))}catch(e){b.textContent=o.n}
   if(!open_(o)){const l=document.createElement('span');l.className='lock';l.innerHTML=`🔒<span>${o.at} 🪙</span>`;b.appendChild(l);b.onclick=()=>toast('Earn '+o.at+' coins to unlock '+o.n+'!')}
   else b.onclick=()=>{cand[kind]=o.id;(kind==='color'?sPour:kind==='top'&&o.id!=='none'?sSprk:sPick)();bump=1;setTimeout(()=>{step=Math.min(3,step+1);renderPanel()},280);renderPanel()};
   opts.appendChild(b)})}
@@ -172,7 +181,10 @@ function give(){if(given)return;given=true;const m=['shape','color','top'].filte
 // ---------- render ----------
 function size(){const d=Math.min(devicePixelRatio||1,2);cv.width=stage.clientWidth*d;cv.height=stage.clientHeight*d;x.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',size);size();
-function loop(ts){const dt=Math.min((ts-last)/1000||0,.05);last=ts;t+=dt;const w=stage.clientWidth,h=stage.clientHeight;if(cv.width<2&&w>2)size();
+function loop(ts){requestAnimationFrame(loop);const dt=Math.min((ts-last)/1000||0,.05);last=ts;t+=dt;try{frame(dt)}catch(e){console.error(e)}
+ // safety: if the next customer has not come, bring one
+ if(mode==='shop'&&given&&t-happyT>4){newCustomer();reset()}}
+function frame(dt){const w=stage.clientWidth,h=stage.clientHeight;if(cv.width<2&&w>2)size();x.setTransform(Math.min(devicePixelRatio||1,2),0,0,Math.min(devicePixelRatio||1,2),0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.setLineDash([]);
  x.clearRect(0,0,w,h);
  // shop wall stripes
  for(let i=0;i<w/40+1;i++){x.fillStyle=i%2?'#ffd1e6':'#ffe3f0';x.fillRect(i*40,0,40,h)}
@@ -196,7 +208,7 @@ function loop(ts){const dt=Math.min((ts-last)/1000||0,.05);last=ts;t+=dt;const w
  if(mode==='free'&&!cand.shape){x.fillStyle='#9b5a7a';x.font=`800 ${Math.max(20,m*.06)}px 'Baloo 2'`;x.textAlign='center';x.fillText('Make any candy you like!',w*.55,h*.2)}
  pops=pops.filter(p=>{p.y-=30*dt;p.a-=dt*.7;x.globalAlpha=Math.max(Math.min(p.a,1),0);x.font=`800 ${Math.max(22,m*.07)}px 'Baloo 2'`;x.textAlign='center';x.lineWidth=6;x.strokeStyle='#fff';x.strokeText(p.txt,p.x,p.y);x.fillStyle=p.col||'#ff4f99';x.fillText(p.txt,p.x,p.y);x.globalAlpha=1;return p.a>0});
  conf=conf.filter(p=>{p.y+=p.vy*dt;p.x+=p.vx*dt;p.r+=dt*5;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-5,-3,10,6);x.restore();return p.y<h+10});
- requestAnimationFrame(loop)}
+ }
 reset();requestAnimationFrame(loop);
 }
 </script></body></html>
